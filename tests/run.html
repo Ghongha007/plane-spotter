@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../style.css"></head><body>
+<!-- Test harness: the real page's scripts, with the model and image loaded from tests/local (not published). -->
+<div hidden><button id="loadModel"></button><progress id="prog"></progress><input type="file" id="file"><label id="drop"></label><input id="thr" value="40"><output id="thrOut"></output><button id="rescan"></button><span id="mb"></span><button id="go"></button><button id="example"></button><span id="accuracy"></span><input id="mpp" value="0.3"><button id="dlPng"></button><button id="dlCsv"></button><button id="dlJson"></button><button id="cpMarks"></button><p id="copied"></p></div>
+<div id="stage" style="width:1500px"><canvas id="photo"></canvas></div><p id="status"></p><p id="info"></p><section id="out"><p id="summary"></p><ol id="list" class="dets"></ol></section>
+<pre id="result">waiting</pre>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>
+<script>document.write(["labels"].map(f => `<script src="../${f}.js?v=${Date.now()}"><\/script>`).join(""));</script><script>if (!location.search.includes("hf")) SS_MODEL.url = "local/aircraft_detector_int8.onnx";</script>
+<script>document.write(["detect", "app"].map(f => `<script src="../${f}.js?v=${Date.now()}"><\/script>`).join(""));</script>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search), t0 = performance.now();
+  await SS_APP.loadModel();
+  const blob = await (await fetch("local/" + (q.get("img") || "davis-monthan.jpg"))).blob();
+  SS_APP.useFile(new File([blob], "x.jpg", { type: "image/jpeg" }));
+  for (let i = 0; i < 600 && !document.getElementById("status").textContent.startsWith("Done"); i++) await new Promise(r => setTimeout(r, 500));
+  const txt = "RESULT " + document.getElementById("status").textContent + " | total " + ((performance.now()-t0)/1000).toFixed(1) + "s\n" +
+    SS_APP.dets.filter(d => d.score >= 0.3).map(d => `${d.top.map(t => SS_LABELS[t.c].n + " " + t.p.toFixed(2)).join(" / ")} @ ${Math.round(d.x1)},${Math.round(d.y1)} ${Math.round(d.x2-d.x1)}x${Math.round(d.y2-d.y1)}`).join("\n");
+  document.getElementById("result").textContent = txt; await fetch("/shot", { method: "POST", body: document.getElementById("photo").toDataURL("image/jpeg", 0.85) }); fetch("/result", { method: "POST", body: txt });
+})();
+</script></body></html>

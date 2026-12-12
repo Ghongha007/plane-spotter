@@ -1,0 +1,8 @@
+{
+ "classes": ["Small civil transport/utility", "Medium civil transport/utility", "Large civil transport/utility", "Military transport/utility/AWACS", "Military fighter, attack, trainer or bomber"],
+ "checkpoint": "PekingU/rtdetr_r50vd", "img_size": 640, "epochs_trained": 40, "best_val_mAP": 0.7122072577476501, "val_airfields": 8,
+ "test": {"mAP": 0.7233524918556213, "mAP50": 0.8974530100822449, "mAP_small": 0.4155063033103943, "aircraft_mAP": 0.8196290731430054, "aircraft_mAP50": 0.9845606088638306,
+  "mAP_per_class": {"Small civil transport/utility": 0.7727506756782532, "Medium civil transport/utility": 0.8304173350334167, "Large civil transport/utility": 0.7602531313896179, "Military transport/utility/AWACS": 0.7128668427467346, "Military fighter, attack, trainer or bomber": 0.5404745936393738}},
+ "test_planes_per_class": {"Small civil transport/utility": 2616, "Medium civil transport/utility": 2874, "Large civil transport/utility": 967, "Military transport/utility/AWACS": 230, "Military fighter, attack, trainer or bomber": 125},
+ "note": "COCO-style mAP@[.5:.95] on the official RarePlanes real test tiles (2,710 tiles, 512 px). aircraft_mAP ignores the class: did it find the plane at all. The test split is by scene, and 27 airfields also appear in training, so real-world results will be lower. Paper baseline (Faster R-CNN, R50): aircraft mAP 73.3, three civil roles mAP 68.2."
+}

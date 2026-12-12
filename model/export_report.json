@@ -1,0 +1,12 @@
+{"test_images": 2710, "quick_check": false, "input_size": [640, 640], "opset": 17, "int8_ops": ["MatMul", "Gemm"],
+ "size_mb": {"fp32": 171.718157, "int8": 148.976332},
+ "max_score_diff_vs_torch": {"onnx_fp32": 0.9523949027061462, "onnx_int8": 0.9424304366111755},
+ "versions": {
+  "torch_fp32": {"mAP": 0.6825080513954163, "mAP50": 0.8479911088943481, "mAP_small": 0.39156216382980347,
+   "mAP_per_class": {"Small civil transport/utility": 0.7451801896095276, "Medium civil transport/utility": 0.8036511540412903, "Large civil transport/utility": 0.7288188338279724, "Military transport/utility/AWACS": 0.6506748795509338, "Military fighter, attack, trainer or bomber": 0.48421525955200195}, "cpu_sec_per_image": 1.2475427398822405},
+  "onnx_fp32": {"mAP": 0.7233170866966248, "mAP50": 0.8975103497505188, "mAP_small": 0.41397804021835327,
+   "mAP_per_class": {"Small civil transport/utility": 0.7729399800300598, "Medium civil transport/utility": 0.8303132057189941, "Large civil transport/utility": 0.760395348072052, "Military transport/utility/AWACS": 0.7124258279800415, "Military fighter, attack, trainer or bomber": 0.5405110716819763}, "cpu_sec_per_image": 0.909401492175141},
+  "onnx_int8": {"mAP": 0.7200153470039368, "mAP50": 0.8940075635910034, "mAP_small": 0.4125019311904907,
+   "mAP_per_class": {"Small civil transport/utility": 0.7651118636131287, "Medium civil transport/utility": 0.8269744515419006, "Large civil transport/utility": 0.7585136294364929, "Military transport/utility/AWACS": 0.7112655639648438, "Military fighter, attack, trainer or bomber": 0.5382111668586731}, "cpu_sec_per_image": 0.85294528447394}},
+ "note": "COCO-style mAP@[.5:.95] on the official RarePlanes real test tiles (5 classes). torch_fp32 runs in full precision on CPU, so it can differ slightly from the GPU mixed-precision score in results.json."
+}

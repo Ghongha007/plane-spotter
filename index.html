@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>plane-spotter: find aircraft in satellite images</title>
+<meta name="description" content="Upload a high-resolution satellite image of an airfield and get a box around each aircraft, with its likely role (civil by size, military transport, or combat aircraft) to check. Runs in your browser; the image is not uploaded.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">OSINT JOURNO · verification tool</p>
+    <h1>plane-spotter</h1>
+    <p class="lede">Upload a <b>high-resolution satellite image</b> of an airfield and get a box around each aircraft
+      it finds, with its <b>likely role to check</b>: small, medium or large civil aircraft, military transport, or
+      military combat and training aircraft.</p>
+    <p class="warn"><b>This is a lead, not an identification.</b> It is an AI model's guess. It misses aircraft,
+      especially small ones, sometimes boxes things that aren't aircraft, and mixes up roles. It names a broad role, not
+      the aircraft model, and its military combat class is the weakest. Confirm every aircraft yourself from its shape
+      and size, and from other sources such as dated imagery, flight-tracking data and official records.</p>
+    <p class="private"><b>Your image stays on your computer.</b> The model runs in this browser tab. The page downloads
+      the model (<span id="mb">about 150 MB</span>, once) and its runtime, and never uploads your image.</p>
+  </header>
+
+  <section class="grid">
+    <div class="panel">
+      <div class="row"><button class="primary" type="button" id="loadModel">Load the model</button></div>
+      <progress id="prog" max="1" value="0" hidden></progress>
+      <p id="status" class="status" role="status">Load the model to start. It is cached for next time where your browser allows.</p>
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept="image/*" disabled>
+        <span class="drop-title">Choose a satellite image</span>
+        <span class="drop-sub">or drop it here · JPEG, PNG or WebP</span>
+      </label>
+      <div class="row"><button type="button" id="example">Try an example: Davis-Monthan Air Force Base, Arizona, 2023</button></div>
+      <p class="note">Example image: USDA National Agriculture Imagery Program (NAIP), October 2023, 0.3 m per pixel,
+        public domain, via Microsoft Planetary Computer. Davis-Monthan is not one of the 112 airfields in the training
+        data. Look at what it gets right and what it boxes by mistake.</p>
+      <div class="controls">
+        <label>Image resolution <input type="number" id="mpp" min="0.05" max="5" step="0.01" placeholder="e.g. 0.3" inputmode="decimal"> metres per pixel (recommended)</label>
+      </div>
+      <details class="note"><summary>Why the resolution matters, and where to find it</summary>
+        <p>The model learned from images at about 0.3 to 0.4 m per pixel. If you enter your image's resolution, the
+          page cuts it into pieces that cover the same ground, so aircraft reach the model at the size it knows. It also
+          gives each aircraft a rough size and flags sizes that don't fit the suggested role.</p>
+        <p>Satellite providers and open-data pages state the resolution, for example "0.3 m" or "50 cm". If you don't
+          know it, measure something of known length in the same image (a runway's width, a hangar, or an aircraft you
+          have already identified): its length in metres divided by its length in pixels is the resolution. In Google
+          Earth Pro, the ruler tool gives a distance in metres. If you crop or resize the image, measure again on the
+          image you upload.</p></details>
+      <p class="note"><b>What works best:</b> sharp, top-down imagery at about <b>0.3 to 0.5 metres per pixel</b>.
+        At 1 m per pixel a small plane is only a dozen pixels across and is usually missed. Free 10-metre imagery such
+        as Sentinel-2 is far too coarse.</p>
+      <div class="controls">
+        <label>Show boxes above <output id="thrOut">40</output>% <input type="range" id="thr" min="10" max="90" step="5" value="40"></label>
+      </div>
+      <p class="note legend"><span class="key civil"></span> civil <span class="key mil"></span> military</p>
+    </div>
+    <div class="panel">
+      <div id="stage" class="stage" hidden><canvas id="photo" aria-label="Your image with boxes around the aircraft found"></canvas></div>
+      <div class="row"><button type="button" class="primary" id="go" disabled>Find aircraft</button>
+        <button type="button" id="rescan" hidden>Scan again at this resolution</button></div>
+      <p id="info" class="note"></p>
+    </div>
+  </section>
+
+  <section id="out" hidden aria-live="polite">
+    <h2>Aircraft found</h2>
+    <p id="summary" class="note"></p>
+    <ol id="list" class="dets"></ol>
+    <div class="row exports">
+      <button type="button" id="dlPng">Download image with boxes (PNG)</button>
+      <button type="button" id="dlCsv">Download results (CSV)</button>
+      <button type="button" id="dlJson">Download results (JSON)</button>
+      <button type="button" id="cpMarks">Copy positions for osint-visuals</button>
+    </div>
+    <p class="note">Downloads include only the boxes shown above (your slider setting). The image download is at full
+      size, with a line saying the boxes are an AI model's leads. Positions for
+      <a href="https://github.com/Ghongha007/osint-visuals">osint-visuals</a> are given as percentages across and down
+      the image, ready to paste into its graphics scripts (for example <code>--mark</code> in before-after).</p>
+    <p id="copied" class="status" role="status"></p>
+  </section>
+
+  <section class="panel about">
+    <h2>How it works, and how well</h2>
+    <ul>
+      <li>The model is <a href="https://huggingface.co/PekingU/rtdetr_r50vd">RT-DETR</a> (Apache-2.0), fine-tuned by OSINT
+        JOURNO on the real images of <a href="https://arxiv.org/abs/2006.02963">RarePlanes</a>: 253 WorldView-3
+        satellite scenes of 112 airfields, about 0.3 m per pixel, with every aircraft labelled. It runs here with
+        <a href="https://onnxruntime.ai/">ONNX Runtime Web</a>.</li>
+      <li id="accuracy"></li>
+      <li>The five roles come from RarePlanes' own labels. Civil aircraft are grouped by wingspan: small under 15 m
+        (light aircraft, small business jets), medium 15 to 36 m (regional jets, narrow-body airliners such as the 737
+        and A320), large 36 m or more (wide-bodies). Fighters, attack aircraft, trainers and bombers are one class,
+        because the dataset has very few of each.</li>
+      <li>The percentage next to each role is the model's confidence score, not a measured probability of being right.</li>
+      <li>Sizes are rough: the larger of length and wingspan, from the box and the resolution you enter, so they are only
+        as good as both. An aircraft parked at an angle gives a range. A size flag means the size doesn't fit the
+        suggested role, which is worth a second look, not proof either way.</li>
+      <li>Known limits: military aircraft were rare in training (about 3% of the aircraft), so combat aircraft are found
+        and named less reliably than airliners. There were no images without aircraft in training, so expect some false
+        boxes on vehicles, buildings and roofs. Aircraft in hangars or under shelters can't be seen. In a test on the
+        Davis-Monthan aircraft boneyard, where retired aircraft are packed wing to wing and many fighters are covered in
+        white protective coating, it found almost every aircraft but called the coated fighters "small civil" and most
+        of the big transports "large civil", and drew some boxes across two neighbouring aircraft. Expect role mistakes
+        wherever aircraft look unusual. Other sensors
+        (radar) and unusual angles will work worse.</li>
+    </ul>
+  </section>
+
+  <footer>
+    Code: <a href="https://github.com/Ghongha007/plane-spotter">github.com/Ghongha007/plane-spotter</a> (MIT). Model:
+    <a href="https://huggingface.co/Ghongha007/plane-spotter-rtdetr">Ghongha007/plane-spotter-rtdetr</a> (CC BY-SA 4.0).
+    Training data: RarePlanes, J. Shermeyer, T. Hossler, A. Van Etten, D. Hogan, R. Lewis and D. Kim, In-Q-Tel CosmiQ
+    Works and AI.Reverie, June 2020 (CC BY-SA 4.0). Made by <a href="https://huggingface.co/OSINT-JOURNO">OSINT JOURNO</a>.
+  </footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>
+<script src="labels.js"></script>
+<script src="detect.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
