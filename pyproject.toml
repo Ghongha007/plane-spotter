@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plane-spotter"
+version = "0.1.0"
+description = "Find aircraft in high-resolution satellite images and suggest a broad role to check: a lead, not an identification"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+keywords = ["osint", "satellite-imagery", "object-detection", "rt-detr", "journalism"]
+dependencies = ["numpy", "pillow", "onnxruntime"]
+
+[project.optional-dependencies]
+geo = ["rasterio"]
+
+[project.urls]
+Homepage = "https://github.com/Ghongha007/plane-spotter"
+Issues = "https://github.com/Ghongha007/plane-spotter/issues"
+
+[project.scripts]
+plane-spotter = "plane_spotter.cli:main"
+
+[tool.setuptools]
+packages = ["plane_spotter"]

@@ -1,2 +1,6 @@
 tests/local/
 *.onnx
+*.egg-info/
+__pycache__/
+build/
+plane-spotter-out/
